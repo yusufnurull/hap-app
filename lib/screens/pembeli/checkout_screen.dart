@@ -1,14 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/hap_logic.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common.dart';
 import 'order_detail_screen.dart';
-
-const List<String> _pickupSlots = ['11.30', '11.45', '12.00', '12.10', '12.30'];
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -18,13 +19,42 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  String _pickupTime = '12.00';
+  /// Jam ambil yang dipilih pembeli. Null = pakai slot pertama yang tersedia.
+  String? _pickupTime;
   bool _isLoading = false;
 
-  Future<void> _placeOrder() async {
+  // Gambar ulang tiap menit supaya jam yang sudah lewat hilang dari pilihan.
+  Timer? _jam;
+
+  @override
+  void initState() {
+    super.initState();
+    _jam = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _jam?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _placeOrder(String jamAmbil) async {
     if (_isLoading) return;
 
     final store = context.read<AppStore>();
+
+    if (jamAmbilSudahLewat(jamAmbil, DateTime.now())) {
+      setState(() => _pickupTime = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Jam ambil $jamAmbil sudah lewat. Pilih jam lain.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     if (store.checkoutWarnings.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -41,7 +71,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
 
     try {
-      final order = await store.placeOrder(_pickupTime);
+      final order = await store.placeOrder(jamAmbil);
 
       if (!mounted) return;
 
@@ -88,6 +118,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final store = context.watch<AppStore>();
     final summary = store.cartSummary;
     final warnings = store.checkoutWarnings;
+
+    final stand =
+        summary.standId == null ? null : store.standById(summary.standId!);
+    final slots = buatSlotJamAmbil(
+      sekarang: DateTime.now(),
+      jamBuka: stand?.openTime ?? '',
+      jamTutup: stand?.closeTime ?? '',
+    );
+    final jamDipilih = slots.contains(_pickupTime)
+        ? _pickupTime
+        : (slots.isEmpty ? null : slots.first);
 
     return Scaffold(
       body: SafeArea(
@@ -201,16 +242,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
                     const SizedBox(height: 10),
 
+                    if (slots.isEmpty)
+                      Text(
+                        'Stand ini sudah tidak menerima pesanan hari ini'
+                        '${stand == null ? '' : ' (tutup ${stand.closeTime})'}.',
+                        style: hapText(13,
+                            weight: FontWeight.w600, color: AppColors.primary),
+                      ),
+
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final slot in _pickupSlots)
+                        for (final slot in slots)
                           SizedBox(
                             height: 40,
                             child: HapChip(
                               label: slot,
-                              selected: _pickupTime == slot,
+                              selected: jamDipilih == slot,
                               horizontal: 16,
                               vertical: 11,
                               fontSize: 13,
@@ -315,7 +364,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       label: _isLoading
                           ? 'Memproses pesanan...'
                           : 'Pesan sekarang',
-                      onPressed: _isLoading ? null : _placeOrder,
+                      onPressed: _isLoading || jamDipilih == null
+                          ? null
+                          : () => _placeOrder(jamDipilih),
                     ),
                   ],
                 ),
