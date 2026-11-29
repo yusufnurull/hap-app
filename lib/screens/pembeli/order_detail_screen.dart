@@ -86,6 +86,7 @@ class OrderDetailScreen extends StatelessWidget {
                     standName: order.standName,
                     pickupTime: '${order.pickupTime} WIB',
                     status: order.status,
+                    kedaluwarsa: pesananKedaluwarsa(order, DateTime.now()),
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -218,6 +219,31 @@ class OrderDetailScreen extends StatelessWidget {
   }
 
   Widget _progress(OrderModel order, int stepIndex) {
+    if (pesananKedaluwarsa(order, DateTime.now())) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.textMuted),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Pesanan ini kedaluwarsa.',
+              style: hapText(14, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Dibuat ${formatTanggal(order.createdAt!)} dan tidak diproses '
+              'penjual. Penjual hanya menerima pesanan di hari yang sama.',
+              style: hapText(13, color: AppColors.textSoft),
+            ),
+          ],
+        ),
+      );
+    }
     if (order.status == OrderStatus.dibatalkan) {
       return Container(
         width: double.infinity,

@@ -17,6 +17,7 @@ class OrderTicket extends StatelessWidget {
     required this.pickupTime,
     required this.status,
     this.buyerName,
+    this.kedaluwarsa = false,
   });
 
   final String orderCode;
@@ -24,6 +25,9 @@ class OrderTicket extends StatelessWidget {
   final String pickupTime;
   final OrderStatus status;
   final String? buyerName;
+
+  /// Pesanan dari hari sebelumnya yang tidak diproses penjual.
+  final bool kedaluwarsa;
 
   static const _edge = Color(0x33302B27); // 20%
 
@@ -65,7 +69,7 @@ class OrderTicket extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: StatusBadge(status: status),
+                  child: StatusBadge(status: status, kedaluwarsa: kedaluwarsa),
                 ),
               ],
             ),

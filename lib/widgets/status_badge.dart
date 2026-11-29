@@ -7,8 +7,11 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.status});
+  const StatusBadge({super.key, required this.status, this.kedaluwarsa = false});
   final OrderStatus status;
+
+  /// Pesanan dari hari sebelumnya yang tidak diproses penjual.
+  final bool kedaluwarsa;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +19,10 @@ class StatusBadge extends StatelessWidget {
     Color? border;
     Color text = AppColors.textDark;
 
-    switch (status) {
+    switch (kedaluwarsa ? null : status) {
+      case null:
+        fill = const Color(0x1A302B27);
+        text = AppColors.textMuted;
       case OrderStatus.menunggu:
         border = AppColors.textDark;
       case OrderStatus.diproses:
@@ -42,7 +48,7 @@ class StatusBadge extends StatelessWidget {
         border: border == null ? null : Border.all(color: border),
       ),
       child: Text(
-        status.label,
+        kedaluwarsa ? 'Kedaluwarsa' : status.label,
         maxLines: 1,
         style: hapText(12, weight: FontWeight.w500, color: text, height: 1),
       ),
