@@ -193,12 +193,45 @@ class AppStore extends ChangeNotifier {
       _lastError = null;
       return null;
     } catch (e) {
-      final pesan = e is OrderFailure ? e.message : '$e';
-      debugPrint('[AppStore] Gagal menyimpan: $pesan');
+      debugPrint('[AppStore] Gagal menyimpan: $e');
+      final pesan = pesanGalat(e);
       _lastError = pesan;
       notifyListeners();
       return pesan;
     }
+  }
+
+  /// Mengubah galat menjadi pesan yang bisa dibaca pengguna.
+  ///
+  /// Di versi web, galat Firestore dari transaction tidak selalu berbentuk
+  /// FirebaseException, tapi teks seperti
+  /// "Error: Dart exception: [cloud_firestore/unavailable] ...".
+  /// Karena itu kode galat juga dibaca dari teksnya.
+  @visibleForTesting
+  static String pesanGalat(Object e) {
+    if (e is OrderFailure) return e.message;
+
+    final teks = '$e';
+    final kode = e is FirebaseException
+        ? e.code
+        : RegExp(r'\[cloud_firestore/([a-z-]+)\]').firstMatch(teks)?.group(1);
+
+    if (kode != null) {
+      switch (kode) {
+        case 'permission-denied':
+          return 'Akunmu tidak punya izin untuk aksi ini.';
+        case 'unavailable':
+          return 'Koneksi internet terputus. Coba lagi.';
+        default:
+          return 'Gagal menyimpan ke server ($kode). Coba lagi.';
+      }
+    }
+
+    // Buang awalan teknis, sisakan pesannya saja.
+    return teks.replaceFirst(
+      RegExp(r'^((Error|Exception): |Dart exception: )+'),
+      '',
+    );
   }
 
   @override
@@ -436,6 +469,9 @@ class AppStore extends ChangeNotifier {
       return order;
     } on OrderFailure catch (e) {
       throw Exception(e.message);
+    } catch (e) {
+      debugPrint('[AppStore] Checkout gagal: $e');
+      throw Exception(pesanGalat(e));
     } finally {
       _isPlacingOrder = false;
       notifyListeners();
@@ -483,22 +519,26 @@ class AppStore extends ChangeNotifier {
   // Pesanan masuk penjual (perubahan tampil lewat stream)
   // ---------------------------------------------------------------------------
 
-  Future<void> acceptSellerOrder(String id) => _orderService.terimaPesanan(id);
+  // Semua aksi mengembalikan pesan galat, atau null bila berhasil.
 
-  Future<void> markReadySellerOrder(String id) => _orderService.tandaiSiap(id);
+  Future<String?> acceptSellerOrder(String id) =>
+      _jalankan(() => _orderService.terimaPesanan(id));
 
-  Future<void> completeSellerOrder(String id) =>
-      _orderService.selesaikanPesanan(id);
+  Future<String?> markReadySellerOrder(String id) =>
+      _jalankan(() => _orderService.tandaiSiap(id));
 
-  Future<void> markNoShowSellerOrder(String id) =>
-      _orderService.tandaiTidakDiambil(id);
+  Future<String?> completeSellerOrder(String id) =>
+      _jalankan(() => _orderService.selesaikanPesanan(id));
 
-  Future<void> rejectSellerOrder(String id, {String? reason}) {
+  Future<String?> markNoShowSellerOrder(String id) =>
+      _jalankan(() => _orderService.tandaiTidakDiambil(id));
+
+  Future<String?> rejectSellerOrder(String id, {String? reason}) {
     final alasan = (reason == null || reason.trim().isEmpty)
         ? 'Ditolak penjual'
         : reason.trim();
 
-    return _orderService.tolakPesanan(id, alasan: alasan);
+    return _jalankan(() => _orderService.tolakPesanan(id, alasan: alasan));
   }
 
   /// Dulu memuat ulang pesanan contoh. Sekarang data selalu real-time,

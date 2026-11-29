@@ -1,5 +1,7 @@
 // Daftar pesanan masuk untuk penjual: Baru, Diproses, Siap.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +15,27 @@ import '../../providers/app_store.dart';
 import '../../widgets/common.dart';
 
 const List<String> _rejectReasons = ['Stok habis', 'Stand segera tutup', 'Lainnya'];
+
+/// Jam sekarang dalam format "HH.mm", untuk cek pesanan lewat 30 menit.
+String _jamSekarang() {
+  final n = DateTime.now();
+  return '${n.hour.toString().padLeft(2, '0')}.'
+      '${n.minute.toString().padLeft(2, '0')}';
+}
+
+/// Menjalankan aksi pesanan. Kalau gagal, pesan galat tampil di bawah layar.
+Future<void> _aksiPesanan(
+  BuildContext context,
+  Future<String?> Function() aksi,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final galat = await aksi();
+  if (galat != null) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(galat)));
+  }
+}
 
 class IncomingOrdersScreen extends StatefulWidget {
   const IncomingOrdersScreen({super.key});
@@ -29,14 +52,34 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
   ];
   int _tab = 0;
 
+  // Gambar ulang tiap menit supaya tanda "Lewat 30 menit" ikut jam sekarang.
+  Timer? _jam;
+
+  @override
+  void initState() {
+    super.initState();
+    _jam = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _jam?.cancel();
+    super.dispose();
+  }
+
   Future<void> _reject(SellerOrderModel order) async {
     final store = context.read<AppStore>();
     final result = await showHapSheet<_RejectResult>(
       context,
       builder: (_) => _RejectSheet(orderCode: order.orderCode),
     );
-    if (result != null) {
-      store.rejectSellerOrder(order.id, reason: result.reason);
+    if (result != null && mounted) {
+      await _aksiPesanan(
+        context,
+        () => store.rejectSellerOrder(order.id, reason: result.reason),
+      );
     }
   }
 
@@ -145,7 +188,7 @@ class _OrderCard extends StatelessWidget {
     final total = calculateOrderTotal(order.items);
     final isOverdue = status == SellerOrderStatus.siap &&
         isPickupOverdue(order.pickupTime,
-            nowTime: '11.55', overdueFlag: order.isOverduePickup);
+            nowTime: _jamSekarang(), overdueFlag: order.isOverduePickup);
 
     Widget primaryOrOutline(String label, VoidCallback onTap) {
       return isTopPriority
@@ -277,7 +320,9 @@ class _OrderCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: primaryOrOutline(
-                      'Terima', () => store.acceptSellerOrder(order.id)),
+                      'Terima',
+                      () => _aksiPesanan(
+                          context, () => store.acceptSellerOrder(order.id))),
                 ),
                 const SizedBox(width: 8),
                 TextAction(
@@ -291,20 +336,24 @@ class _OrderCard extends StatelessWidget {
             )
           else if (status == SellerOrderStatus.diproses)
             primaryOrOutline(
-                'Siap Diambil', () => store.markReadySellerOrder(order.id))
+                'Siap Diambil',
+                () => _aksiPesanan(
+                    context, () => store.markReadySellerOrder(order.id)))
           else ...[
             PrimaryButton(
               label: 'Tandai Sudah Diambil',
               height: 44,
               fontSize: 14,
-              onPressed: () => store.completeSellerOrder(order.id),
+              onPressed: () => _aksiPesanan(
+                  context, () => store.completeSellerOrder(order.id)),
             ),
             if (isOverdue)
               TextAction(
                 label: 'Tandai tidak diambil',
                 height: 40,
                 fontSize: 13,
-                onPressed: () => store.markNoShowSellerOrder(order.id),
+                onPressed: () => _aksiPesanan(
+                    context, () => store.markNoShowSellerOrder(order.id)),
               ),
           ],
         ],
