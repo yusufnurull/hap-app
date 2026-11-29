@@ -139,16 +139,6 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                         'Pesanan yang masuk akan muncul berurutan berdasarkan jam ambil.',
                         style: hapText(14, color: AppColors.textMuted),
                       ),
-                      const SizedBox(height: 12),
-                      OutlineAction(
-                        label: 'Muat ulang contoh pesanan',
-                        fullWidth: false,
-                        height: 40,
-                        fontSize: 13,
-                        color: AppColors.textDark,
-                        borderColor: AppColors.surface,
-                        onPressed: store.resetDemoSellerOrders,
-                      ),
                     ],
                   ),
                 )

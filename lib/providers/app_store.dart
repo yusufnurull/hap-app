@@ -541,12 +541,6 @@ class AppStore extends ChangeNotifier {
     return _jalankan(() => _orderService.tolakPesanan(id, alasan: alasan));
   }
 
-  /// Dulu memuat ulang pesanan contoh. Sekarang data selalu real-time,
-  /// jadi cukup gambar ulang layar.
-  void resetDemoSellerOrders() {
-    notifyListeners();
-  }
-
   // ---------------------------------------------------------------------------
   // Menu dan stand milik penjual (perubahan tampil lewat stream)
   // ---------------------------------------------------------------------------
