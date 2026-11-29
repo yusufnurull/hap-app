@@ -94,6 +94,7 @@ class OrderModel {
     required this.timeline,
     this.ratingSubmitted = false,
     this.cancelReason,
+    this.createdAt,
   });
 
   final String id;
@@ -108,6 +109,10 @@ class OrderModel {
   final List<OrderTimelineStep> timeline;
   final bool ratingSubmitted;
   final String? cancelReason;
+
+  /// Waktu pesanan dibuat (null untuk pesanan yang baru saja dikirim dan
+  /// belum kembali dari server).
+  final DateTime? createdAt;
 
   int get total => items.fold(0, (sum, i) => sum + i.subtotal);
 
@@ -148,6 +153,9 @@ class OrderModel {
       ),
       ratingSubmitted: (data['sudahDirating'] as bool?) ?? false,
       cancelReason: data['alasanBatal'] as String?,
+      createdAt: data['createdAt'] is Timestamp
+          ? (data['createdAt'] as Timestamp).toDate()
+          : null,
     );
   }
 
@@ -190,6 +198,7 @@ class OrderModel {
       timeline: timeline ?? this.timeline,
       ratingSubmitted: ratingSubmitted ?? this.ratingSubmitted,
       cancelReason: cancelReason ?? this.cancelReason,
+      createdAt: createdAt,
     );
   }
 }

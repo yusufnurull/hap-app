@@ -246,15 +246,117 @@ bool isPickupOverdue(
   return now - pickup >= 30;
 }
 
+/// Pilihan jam ambil untuk checkout.
+///
+/// Dimulai paling cepat [jedaMenit] dari [sekarang] (waktu menyiapkan
+/// pesanan), dibulatkan ke kelipatan [langkahMenit], dan tidak lewat dari
+/// [jamTutup] stand. Kalau [jamBuka] belum lewat, dimulai dari jam buka.
+/// Hasil kosong berarti stand sudah tidak bisa menerima pesanan hari ini.
+List<String> buatSlotJamAmbil({
+  required DateTime sekarang,
+  required String jamTutup,
+  String jamBuka = '',
+  int jedaMenit = 15,
+  int langkahMenit = 15,
+  int maksSlot = 8,
+}) {
+  var mulai = sekarang.hour * 60 + sekarang.minute + jedaMenit;
+  mulai = ((mulai + langkahMenit - 1) ~/ langkahMenit) * langkahMenit;
+
+  final buka = _parseTimeToMinutes(jamBuka);
+  if (buka != null && buka > mulai) mulai = buka;
+
+  // Jam tutup tidak terbaca: tawarkan 2 jam ke depan, tidak lewat tengah malam.
+  final tutup = _parseTimeToMinutes(jamTutup) ?? mulai + 120;
+  final batas = tutup > 24 * 60 - 1 ? 24 * 60 - 1 : tutup;
+
+  final slot = <String>[];
+  for (var m = mulai; m <= batas && slot.length < maksSlot; m += langkahMenit) {
+    final jam = (m ~/ 60).toString().padLeft(2, '0');
+    final menit = (m % 60).toString().padLeft(2, '0');
+    slot.add('$jam.$menit');
+  }
+  return slot;
+}
+
+/// Ringkasan pesanan hari ini untuk layar Profil Stand.
+typedef RingkasanStand = ({
+  int selesai,
+  int pendapatan,
+  int dibatalkan,
+  String? menuTerlaris,
+  int porsiTerlaris,
+  List<SellerOrderModel> daftarSelesai,
+});
+
+/// Menghitung ringkasan dari pesanan hari ini milik satu stand.
+/// Pendapatan dan menu terlaris hanya dari pesanan yang sudah selesai.
+RingkasanStand hitungRingkasanStand(List<SellerOrderModel> orders) {
+  final selesai =
+      orders.where((o) => o.status == SellerOrderStatus.selesai).toList();
+  final porsi = <String, int>{};
+  var pendapatan = 0;
+
+  for (final o in selesai) {
+    pendapatan += calculateOrderTotal(o.items);
+    for (final item in o.items) {
+      porsi.update(item.name, (n) => n + item.quantity,
+          ifAbsent: () => item.quantity);
+    }
+  }
+
+  String? terlaris;
+  var porsiTerlaris = 0;
+  porsi.forEach((nama, n) {
+    if (n > porsiTerlaris) {
+      terlaris = nama;
+      porsiTerlaris = n;
+    }
+  });
+
+  return (
+    selesai: selesai.length,
+    pendapatan: pendapatan,
+    dibatalkan:
+        orders.where((o) => o.status == SellerOrderStatus.dibatalkan).length,
+    menuTerlaris: terlaris,
+    porsiTerlaris: porsiTerlaris,
+    daftarSelesai: selesai,
+  );
+}
+
+/// True kalau [jamAmbil] ("HH.mm") sudah lewat dibanding [sekarang].
+bool jamAmbilSudahLewat(String jamAmbil, DateTime sekarang) {
+  final jam = _parseTimeToMinutes(jamAmbil);
+  if (jam == null) return true;
+  return jam < sekarang.hour * 60 + sekarang.minute;
+}
+
 int calculateOrderTotal(List<OrderLineItem> items) =>
     items.fold(0, (sum, i) => sum + i.subtotal);
 
+/// True kalau pesanan masih berjalan tapi dibuat sebelum hari ini.
+/// Penjual hanya melihat pesanan hari ini, jadi pesanan ini tidak akan
+/// diproses lagi.
+bool pesananKedaluwarsa(OrderModel order, DateTime sekarang) {
+  final dibuat = order.createdAt;
+  if (!order.status.isActive || dibuat == null) return false;
+  return dibuat.year != sekarang.year ||
+      dibuat.month != sekarang.month ||
+      dibuat.day != sekarang.day;
+}
+
+/// Membagi pesanan pembeli ke tab Aktif dan Riwayat. Pesanan kedaluwarsa
+/// masuk Riwayat.
 ({List<OrderModel> active, List<OrderModel> history}) splitBuyerOrders(
-  List<OrderModel> orders,
-) {
+  List<OrderModel> orders, {
+  DateTime? sekarang,
+}) {
+  final now = sekarang ?? DateTime.now();
+  bool aktif(OrderModel o) => o.status.isActive && !pesananKedaluwarsa(o, now);
   return (
-    active: orders.where((o) => o.status.isActive).toList(),
-    history: orders.where((o) => !o.status.isActive).toList(),
+    active: orders.where(aktif).toList(),
+    history: orders.where((o) => !aktif(o)).toList(),
   );
 }
 
