@@ -395,6 +395,10 @@ class OrderService {
       _batalDanKembalikanStok(orderId, alasan: alasan);
 
   /// Siap -> Tidak diambil.
+  ///
+  /// Dokumen user pembeli sengaja tidak dibaca: Security Rules tidak
+  /// mengizinkan penjual membaca data user lain, hanya menaikkan
+  /// `jumlahTidakDiambil` sebanyak 1.
   Future<void> tandaiTidakDiambil(String orderId) async {
     await _db.runTransaction((tx) async {
       final orderRef = _orders.doc(orderId);
@@ -403,21 +407,15 @@ class OrderService {
 
       _wajibStatus(data, OrderStatusValue.siap);
 
-      final pembeliId = data['pembeliId'] as String?;
-
-      DocumentSnapshot<Map<String, dynamic>>? userSnap;
-
-      if (pembeliId != null && pembeliId.isNotEmpty) {
-        userSnap = await tx.get(_user(pembeliId));
-      }
-
       tx.update(orderRef, {
         'status': OrderStatusValue.tidakDiambil,
         ...waktuStatusUpdate(OrderStatus.tidakDiambil),
       });
 
-      if (userSnap != null && userSnap.exists) {
-        tx.update(_user(pembeliId!), {
+      final pembeliId = data['pembeliId'] as String?;
+
+      if (pembeliId != null && pembeliId.isNotEmpty) {
+        tx.update(_user(pembeliId), {
           'jumlahTidakDiambil': FieldValue.increment(1),
         });
       }
