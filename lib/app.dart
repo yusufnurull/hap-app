@@ -12,7 +12,6 @@ import 'providers/app_store.dart';
 import 'providers/auth_provider.dart';
 import 'services/auth_service.dart';
 import 'screens/admin/admin_home_screen.dart';
-import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/waiting_verification_screen.dart';
 import 'screens/pembeli/pembeli_home_screen.dart';
@@ -84,7 +83,9 @@ class _AuthRouterState extends State<_AuthRouter> {
         final firebaseUser = authSnapshot.data;
         if (firebaseUser == null) {
           _syncedUserKey = null;
-          return const LoginScreen();
+          // Belum login: tampilkan splash dulu. Tombol Masuk di splash
+          // membuka halaman login.
+          return const SplashScreen();
         }
 
         return StreamBuilder<UserModel?>(
