@@ -247,4 +247,16 @@ class AdminService {
   Future<void> ubahStatusBuka(String standId, bool isOpen) {
     return _stands.doc(standId).update({'isOpen': isOpen});
   }
+
+  /// Menghapus stand beserta seluruh menunya. Pesanan lama tidak disentuh.
+  Future<void> hapusStand(String standId) async {
+    final menus = await _stands
+        .doc(standId)
+        .collection(FirestoreCollections.menus)
+        .get();
+    for (final menu in menus.docs) {
+      await menu.reference.delete();
+    }
+    await _stands.doc(standId).delete();
+  }
 }

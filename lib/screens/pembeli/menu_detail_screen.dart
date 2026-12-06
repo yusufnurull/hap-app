@@ -11,6 +11,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/icon_map.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common.dart';
+import '../../widgets/foto_image.dart';
 import '../../widgets/switch_stand_dialog.dart';
 
 class MenuDetailScreen extends StatefulWidget {
@@ -58,15 +59,20 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                   children: [
                     Opacity(
                       opacity: orderable ? 1 : 0.55,
-                      child: Container(
+                      child: FotoImage(
+                        path: menu.imagePath,
                         width: double.infinity,
                         height: 192,
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(12),
+                        fallback: Container(
+                          width: double.infinity,
+                          height: 192,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(iconFor(menu.icon),
+                              size: 56, color: const Color(0x8C302B27)),
                         ),
-                        child: Icon(iconFor(menu.icon),
-                            size: 56, color: const Color(0x8C302B27)),
                       ),
                     ),
                     const SizedBox(height: 20),

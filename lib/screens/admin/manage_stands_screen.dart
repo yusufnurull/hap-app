@@ -1,7 +1,7 @@
 // Layar Kelola Stand: daftar semua stand, tambah stand baru, dan ubah data
 // stand (termasuk buka/tutup dan foto) lewat form di bottom sheet.
 
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -15,6 +15,7 @@ import '../../services/admin_service.dart';
 import '../../services/cloudinary_service.dart';
 import '../../services/firestore_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/foto_image.dart';
 import 'admin_home_screen.dart';
 
 class ManageStandsScreen extends StatefulWidget {
@@ -25,8 +26,8 @@ class ManageStandsScreen extends StatefulWidget {
 }
 
 class _ManageStandsScreenState extends State<ManageStandsScreen> {
-  late final Stream<List<StandModel>> _stands =
-      FirestoreService().streamStands();
+  late final Stream<List<StandModel>> _stands = FirestoreService()
+      .streamStands();
 
   /// Membuka form. [stand] null = tambah stand baru, terisi = ubah stand.
   Future<void> _bukaForm([StandModel? stand]) async {
@@ -97,10 +98,8 @@ class _ManageStandsScreenState extends State<ManageStandsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       itemCount: stands.length,
       separatorBuilder: (context, index) => const RowDivider(),
-      itemBuilder: (context, i) => _BarisStand(
-        stand: stands[i],
-        onUbah: () => _bukaForm(stands[i]),
-      ),
+      itemBuilder: (context, i) =>
+          _BarisStand(stand: stands[i], onUbah: () => _bukaForm(stands[i])),
     );
   }
 }
@@ -192,18 +191,11 @@ class _FotoStand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ikon = IconTile(icon: iconFor(stand.icon), size: _ukuran);
-    if (!stand.hasPhoto) return ikon;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        // Versi kecil dari Cloudinary supaya hemat kuota.
-        CloudinaryService.thumbnail(stand.photoUrl, 200),
-        width: _ukuran,
-        height: _ukuran,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => ikon,
-      ),
+    return FotoImage(
+      path: stand.imagePath,
+      width: _ukuran,
+      height: _ukuran,
+      fallback: IconTile(icon: iconFor(stand.icon), size: _ukuran),
     );
   }
 }
@@ -271,7 +263,8 @@ class _FormStandState extends State<_FormStand> {
   late bool _buka = widget.stand?.isOpen ?? false;
 
   /// Foto yang baru dipilih dari galeri, belum diunggah.
-  File? _fotoBaru;
+  /// Memakai XFile supaya jalan di web maupun HP.
+  XFile? _fotoBaru;
 
   /// URL foto yang sudah tersimpan. Kosong = belum ada / dihapus.
   late String _fotoUrl = widget.stand?.photoUrl ?? '';
@@ -317,7 +310,7 @@ class _FormStandState extends State<_FormStand> {
       );
       if (hasil == null || !mounted) return; // batal memilih
       setState(() {
-        _fotoBaru = File(hasil.path);
+        _fotoBaru = hasil;
         _galat = null;
       });
     } catch (e) {
@@ -331,6 +324,48 @@ class _FormStandState extends State<_FormStand> {
       _fotoBaru = null;
       _fotoUrl = '';
     });
+  }
+
+  /// Menghapus stand (hanya saat mengubah stand yang sudah ada).
+  Future<void> _hapusStand() async {
+    final stand = widget.stand;
+    if (stand == null) return;
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus stand?'),
+        content: Text(
+          '${stand.name} beserta semua menunya akan dihapus permanen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yakin != true || !mounted) return;
+
+    setState(() {
+      _menyimpan = true;
+      _galat = null;
+    });
+    try {
+      await _admin.hapusStand(stand.id);
+      if (!mounted) return;
+      Navigator.of(context).pop('Stand ${stand.name} dihapus.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _galat = 'Gagal menghapus: ${pesanGalat(e)}';
+        _menyimpan = false;
+      });
+    }
   }
 
   Future<void> _simpan() async {
@@ -575,6 +610,12 @@ class _FormStandState extends State<_FormStand> {
                 : 'Simpan',
             onPressed: _menyimpan ? null : _simpan,
           ),
+          if (!_standBaru)
+            TextAction(
+              label: 'Hapus stand',
+              onPressed: _menyimpan ? null : _hapusStand,
+              color: AppColors.textSoft,
+            ),
         ],
       ),
     );
@@ -591,7 +632,7 @@ class _KotakFoto extends StatelessWidget {
 
   static const double _ukuran = 112;
 
-  final File? fotoBaru;
+  final XFile? fotoBaru;
   final String fotoUrl;
   final VoidCallback? onTap;
 
@@ -619,8 +660,17 @@ class _KotakFoto extends StatelessWidget {
 
     Widget isi;
     if (fotoBaru != null) {
-      // Foto baru dari galeri (belum diunggah).
-      isi = Image.file(fotoBaru!, fit: BoxFit.cover);
+      // Foto baru dari galeri (belum diunggah). Dibaca sebagai bytes
+      // supaya jalan di web maupun HP.
+      isi = FutureBuilder<Uint8List>(
+        future: fotoBaru!.readAsBytes(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Image.memory(snapshot.data!, fit: BoxFit.cover);
+        },
+      );
     } else if (fotoUrl.isNotEmpty) {
       // Foto lama dari Cloudinary.
       isi = Image.network(

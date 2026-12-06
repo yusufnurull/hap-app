@@ -8,6 +8,7 @@ import '../core/utils/formatters.dart';
 import '../core/utils/icon_map.dart';
 import '../models/menu_model.dart';
 import 'common.dart';
+import 'foto_image.dart';
 
 class MenuCard extends StatelessWidget {
   const MenuCard({
@@ -138,7 +139,12 @@ class MenuCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconTile(icon: iconFor(item.icon)),
+            FotoImage(
+              path: item.imagePath,
+              width: 72,
+              height: 72,
+              fallback: IconTile(icon: iconFor(item.icon)),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: onTap == null

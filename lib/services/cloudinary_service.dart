@@ -3,19 +3,18 @@
 // Memakai unsigned upload preset, jadi tidak ada API secret di dalam kode.
 // Cloud name dan nama preset boleh di-commit karena bukan rahasia.
 //
-// Butuh paket: flutter pub add http
+// Butuh paket: flutter pub add http image_picker
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class CloudinaryService {
   CloudinaryService({http.Client? client}) : _client = client ?? http.Client();
 
-  // TODO(Rafli): isi dengan data dari dashboard Cloudinary.
-  static const String cloudName = 'ISI_CLOUD_NAME';
-  static const String uploadPreset = 'ISI_NAMA_PRESET';
+  static const String cloudName = 'mngg5pjw';
+  static const String uploadPreset = 'flutter_preset';
   static const String folder = 'hap/menu';
 
   final http.Client _client;
@@ -24,12 +23,16 @@ class CloudinaryService {
       Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
 
   /// Mengunggah foto, lalu mengembalikan URL https-nya untuk disimpan
-  /// di field `fotoUrl` menu.
-  Future<String> unggahFoto(File file) async {
+  /// di field `fotoUrl` menu. Jalan di web maupun HP.
+  Future<String> unggahFoto(XFile file) async {
+    final bytes = await file.readAsBytes();
+
     final request = http.MultipartRequest('POST', _uploadUri)
       ..fields['upload_preset'] = uploadPreset
       ..fields['folder'] = folder
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: file.name),
+      );
 
     final streamed = await _client.send(request);
     final body = await streamed.stream.bytesToString();
