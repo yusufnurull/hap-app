@@ -102,6 +102,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   separatorBuilder: (_, __) => const RowDivider(),
                   itemBuilder: (context, i) {
                     final order = visible[i];
+                    final kedaluwarsa =
+                        pesananKedaluwarsa(order, DateTime.now());
+                    final tanggal = order.createdAt == null
+                        ? ''
+                        : '${formatTanggalPendek(order.createdAt!)} · ';
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Column(
@@ -124,7 +129,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                               tabular: true)),
                                       const SizedBox(height: 2),
                                       Text(
-                                          '${order.items.length} menu · Ambil ${order.pickupTime} WIB',
+                                          '$tanggal${order.items.length} menu · Ambil ${order.pickupTime} WIB',
                                           style: hapText(13,
                                               color: AppColors.textMuted)),
                                       const SizedBox(height: 4),
@@ -139,7 +144,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                StatusBadge(status: order.status),
+                                StatusBadge(
+                                  status: order.status,
+                                  kedaluwarsa: kedaluwarsa,
+                                ),
                               ],
                             ),
                           ),

@@ -94,7 +94,7 @@ class _MenuFormScreenState extends State<MenuFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const FieldLabel('Foto menu'),
+                    const FieldLabel('Ikon menu'),
                     Material(
                       color: AppColors.surface,
                       shape: RoundedRectangleBorder(
@@ -119,10 +119,13 @@ class _MenuFormScreenState extends State<MenuFormScreen> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.add_a_photo_rounded,
+                                  const Icon(Icons.autorenew_rounded,
                                       size: 16, color: AppColors.textSoft),
                                   const SizedBox(width: 6),
-                                  Text('Ketuk untuk unggah foto',
+                                  // Unggah foto belum tersedia (Cloudinary
+                                  // belum dikonfigurasi), jadi sementara
+                                  // ketukan hanya mengganti ikon menu.
+                                  Text('Ketuk untuk ganti ikon',
                                       style: hapText(12,
                                           weight: FontWeight.w600,
                                           color: AppColors.textSoft)),

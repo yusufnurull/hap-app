@@ -36,9 +36,12 @@ class SplashScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              // Pakai push (bukan pushReplacement) supaya splash tetap jadi
+              // halaman pertama. Setelah login berhasil, login menutup
+              // halamannya sendiri dan router di app.dart membuka beranda.
               PrimaryButton(
-                label: 'Mulai',
-                onPressed: () => Navigator.of(context).pushReplacement(
+                label: 'Masuk',
+                onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
                 ),
               ),

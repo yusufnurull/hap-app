@@ -12,7 +12,6 @@ import 'providers/app_store.dart';
 import 'providers/auth_provider.dart';
 import 'services/auth_service.dart';
 import 'screens/admin/admin_home_screen.dart';
-import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/auth/waiting_verification_screen.dart';
 import 'screens/pembeli/pembeli_home_screen.dart';
@@ -63,7 +62,8 @@ class _AuthRouter extends StatefulWidget {
 
 class _AuthRouterState extends State<_AuthRouter> {
   static final AuthService _authService = AuthService();
-  String? _syncedUserId;
+  /// Data akun terakhir yang dikirim ke AppStore (id, status, peran, stand).
+  String? _syncedUserKey;
 
   @override
   Widget build(BuildContext context) {
@@ -82,8 +82,10 @@ class _AuthRouterState extends State<_AuthRouter> {
 
         final firebaseUser = authSnapshot.data;
         if (firebaseUser == null) {
-          _syncedUserId = null;
-          return const LoginScreen();
+          _syncedUserKey = null;
+          // Belum login: tampilkan splash dulu. Tombol Masuk di splash
+          // membuka halaman login.
+          return const SplashScreen();
         }
 
         return StreamBuilder<UserModel?>(
@@ -150,13 +152,18 @@ class _AuthRouterState extends State<_AuthRouter> {
     );
   }
 
+  /// Mengirim data akun ke AppStore setiap kali ada yang berubah, bukan
+  /// hanya saat ganti akun. Contoh: penjual disetujui admin (status menjadi
+  /// aktif dan standId terisi) saat aplikasinya sedang terbuka.
   void _syncAppStoreUser(UserModel user) {
-    if (_syncedUserId == user.id) return;
+    final key = '${user.id}|${user.status}|${user.role}|${user.standId}'
+        '|${user.name}|${user.phone}';
+    if (_syncedUserKey == key) return;
 
-    _syncedUserId = user.id;
+    _syncedUserKey = key;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _syncedUserId != user.id) return;
+      if (!mounted || _syncedUserKey != key) return;
 
       context.read<AppStore>().syncFirebaseUser(user);
     });

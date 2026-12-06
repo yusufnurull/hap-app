@@ -6,32 +6,11 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/hap_logic.dart';
+import '../../models/stand_model.dart';
 import '../../providers/app_store.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common.dart';
-
-// Angka ringkasan harian pada prototipe masih statis; nanti dihitung dari
-// koleksi pesanan Firestore.
-const List<({String code, String time, int total})> _todayCompleted = [
-  (code: 'A-018', time: '11.40 WIB', total: 12000),
-  (code: 'A-017', time: '11.35 WIB', total: 19000),
-  (code: 'A-015', time: '11.20 WIB', total: 12000),
-  (code: 'A-014', time: '11.15 WIB', total: 10000),
-  (code: 'A-013', time: '11.05 WIB', total: 12000),
-  (code: 'A-012', time: '10.55 WIB', total: 9000),
-  (code: 'A-011', time: '10.45 WIB', total: 12000),
-  (code: 'A-010', time: '10.30 WIB', total: 18000),
-  (code: 'A-009', time: '10.20 WIB', total: 7000),
-  (code: 'A-008', time: '10.10 WIB', total: 12000),
-  (code: 'A-007', time: '09.55 WIB', total: 12000),
-  (code: 'A-006', time: '09.40 WIB', total: 10000),
-  (code: 'A-005', time: '09.25 WIB', total: 19000),
-  (code: 'A-004', time: '09.10 WIB', total: 12000),
-  (code: 'A-003', time: '08.50 WIB', total: 9000),
-  (code: 'A-002', time: '08.30 WIB', total: 12000),
-  (code: 'A-001', time: '08.15 WIB', total: 10000),
-  (code: 'A-000', time: '07.50 WIB', total: 19000),
-];
 
 class StandProfileScreen extends StatefulWidget {
   const StandProfileScreen({super.key});
@@ -46,13 +25,26 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
   late final TextEditingController _openHours;
   bool _saved = false;
 
+  /// Id stand yang datanya sudah dimasukkan ke form. Null = belum.
+  String? _standTerisi;
+
   @override
   void initState() {
     super.initState();
-    final stand = context.read<AppStore>().sellerStand;
-    _name = TextEditingController(text: stand.name);
-    _foodTypes = TextEditingController(text: stand.foodTypes);
-    _openHours = TextEditingController(text: stand.openHours);
+    _name = TextEditingController();
+    _foodTypes = TextEditingController();
+    _openHours = TextEditingController();
+    final store = context.read<AppStore>();
+    final stand = store.sellerStand;
+    if (store.standById(stand.id) != null) _isiForm(stand);
+  }
+
+  /// Mengisi form dengan data stand dari Firestore.
+  void _isiForm(StandModel stand) {
+    _standTerisi = stand.id;
+    _name.text = stand.name;
+    _foodTypes.text = stand.foodTypes;
+    _openHours.text = stand.openHours;
   }
 
   @override
@@ -63,11 +55,29 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final store = context.read<AppStore>();
     final stand = store.sellerStand;
-    if (_name.text.trim().isEmpty) return;
-    store.updateStandInfo(
+    final messenger = ScaffoldMessenger.of(context);
+
+    void pesan(String teks) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(teks)));
+    }
+
+    // Jangan simpan sebelum data stand asli termuat, supaya form yang masih
+    // kosong tidak menimpa data di Firestore.
+    if (store.standById(stand.id) == null || _standTerisi != stand.id) {
+      pesan('Data stand belum termuat. Coba lagi sebentar.');
+      return;
+    }
+    if (_name.text.trim().isEmpty) {
+      pesan('Nama stand tidak boleh kosong.');
+      return;
+    }
+
+    final galat = await store.updateStandInfo(
       stand.id,
       name: _name.text.trim(),
       foodTypes:
@@ -75,10 +85,16 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
       openHours:
           _openHours.text.trim().isEmpty ? stand.openHours : _openHours.text.trim(),
     );
+    if (!mounted) return;
+    if (galat != null) {
+      pesan(galat);
+      return;
+    }
     setState(() => _saved = true);
   }
 
-  void _showTodayOrders() {
+  void _showTodayOrders(RingkasanStand ringkasan) {
+    final daftar = ringkasan.daftarSelesai;
     showHapSheet<void>(
       context,
       builder: (ctx) => ConstrainedBox(
@@ -99,7 +115,7 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                         Text('Pesanan Selesai Hari Ini',
                             style: hapText(18, weight: FontWeight.w700)),
                         Text(
-                            'Kamis, 13 November · ${_todayCompleted.length} pesanan',
+                            '${formatTanggal(DateTime.now())} · ${daftar.length} pesanan',
                             style: hapText(13, color: AppColors.textMuted)),
                       ],
                     ),
@@ -116,10 +132,10 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
               child: ListView.separated(
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _todayCompleted.length,
+                itemCount: daftar.length,
                 separatorBuilder: (_, __) => const RowDivider(),
                 itemBuilder: (_, i) {
-                  final o = _todayCompleted[i];
+                  final o = daftar[i];
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
@@ -128,15 +144,15 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(o.code,
+                            Text(o.orderCode,
                                 style: hapText(15,
                                     weight: FontWeight.w700, tabular: true)),
-                            Text(o.time,
+                            Text('${o.buyerName} · ambil ${o.pickupTime}',
                                 style: hapText(12,
                                     color: AppColors.textMuted, tabular: true)),
                           ],
                         ),
-                        Text(formatRupiah(o.total),
+                        Text(formatRupiah(calculateOrderTotal(o.items)),
                             style: hapText(14,
                                 weight: FontWeight.w700, tabular: true)),
                       ],
@@ -155,7 +171,7 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                 children: [
                   Text('Total pendapatan',
                       style: hapText(14, weight: FontWeight.w600)),
-                  Text('Rp214.000',
+                  Text(formatRupiah(ringkasan.pendapatan),
                       style: hapText(16,
                           weight: FontWeight.w800,
                           color: AppColors.primary,
@@ -173,6 +189,15 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<AppStore>();
     final stand = store.sellerStand;
+    final ringkasan = hitungRingkasanStand(store.sellerOrders);
+
+    // Data stand baru termuat (atau penjual ganti stand): isi form sekali.
+    if (store.standById(stand.id) != null && _standTerisi != stand.id) {
+      _standTerisi = stand.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _isiForm(store.sellerStand));
+      });
+    }
 
     Widget stat(String label, Widget value) => Expanded(
           child: Column(
@@ -218,13 +243,13 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                         children: [
                           stat(
                             'Pesanan selesai',
-                            Text('18',
+                            Text('${ringkasan.selesai}',
                                 style: hapText(22,
                                     weight: FontWeight.w800, tabular: true)),
                           ),
                           stat(
                             'Pendapatan',
-                            Text('Rp214.000',
+                            Text(formatRupiah(ringkasan.pendapatan),
                                 style: hapText(18,
                                     weight: FontWeight.w800,
                                     color: AppColors.primary,
@@ -232,7 +257,7 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                           ),
                           stat(
                             'Dibatalkan',
-                            Text('1',
+                            Text('${ringkasan.dibatalkan}',
                                 style: hapText(22,
                                     weight: FontWeight.w800, tabular: true)),
                           ),
@@ -245,23 +270,26 @@ class _StandProfileScreenState extends State<StandProfileScreen> {
                               color: AppColors.textMuted)),
                       Text.rich(
                         TextSpan(
-                          text: 'Nasi Ayam Geprek ',
+                          text: ringkasan.menuTerlaris == null
+                              ? 'Belum ada pesanan selesai'
+                              : '${ringkasan.menuTerlaris} ',
                           children: [
-                            TextSpan(
-                              text: '(9 porsi)',
-                              style: hapText(13, color: AppColors.textMuted),
-                            ),
+                            if (ringkasan.menuTerlaris != null)
+                              TextSpan(
+                                text: '(${ringkasan.porsiTerlaris} porsi)',
+                                style: hapText(13, color: AppColors.textMuted),
+                              ),
                           ],
                         ),
                         style: hapText(15, weight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Diperbarui otomatis dari pesanan hari ini · Kamis, 13 November',
+                        'Diperbarui otomatis dari pesanan hari ini · ${formatTanggal(DateTime.now())}',
                         style: hapText(11, color: AppColors.textMuted),
                       ),
                       TextButton(
-                        onPressed: _showTodayOrders,
+                        onPressed: () => _showTodayOrders(ringkasan),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: const Size(0, 32),
