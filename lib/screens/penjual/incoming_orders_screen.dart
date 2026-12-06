@@ -96,7 +96,9 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
     return Column(
       children: [
         RoleHeader(
-          subtitle: '${stand.name} · ${stand.locationNote}',
+          subtitle: stand.locationNote.isEmpty
+              ? stand.name
+              : '${stand.name} · ${stand.locationNote}',
           badge: 'Hap! Penjual',
           title: 'Pesanan Masuk',
         ),

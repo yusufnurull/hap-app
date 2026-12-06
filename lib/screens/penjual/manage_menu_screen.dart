@@ -33,7 +33,9 @@ class ManageMenuScreen extends StatelessWidget {
         Column(
           children: [
             RoleHeader(
-              subtitle: '${stand.name} · ${stand.locationNote}',
+              subtitle: stand.locationNote.isEmpty
+              ? stand.name
+              : '${stand.name} · ${stand.locationNote}',
               badge: 'Hap! Penjual',
               title: 'Kelola Menu',
               trailing: Text('${menus.length} menu',

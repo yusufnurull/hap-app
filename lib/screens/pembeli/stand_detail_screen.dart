@@ -152,9 +152,13 @@ class _StandDetailScreenState extends State<StandDetailScreen> {
                           children: [
                             _meta(Icons.schedule_rounded, stand.openHours,
                                 tabular: true),
-                            Text('·',
-                                style: hapText(12, color: AppColors.textMuted)),
-                            _meta(Icons.storefront_rounded, stand.locationNote),
+                            if (stand.locationNote.isNotEmpty) ...[
+                              Text('·',
+                                  style:
+                                      hapText(12, color: AppColors.textMuted)),
+                              _meta(
+                                  Icons.storefront_rounded, stand.locationNote),
+                            ],
                           ],
                         ),
                         if (!stand.isOpen) ...[
@@ -214,20 +218,26 @@ class _StandDetailScreenState extends State<StandDetailScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Tidak ada menu di kategori ${_category?.label ?? 'Semua'}',
+                                  _category == null
+                                      ? 'Stand ini belum punya menu'
+                                      : 'Tidak ada menu di kategori ${_category!.label}',
                                   style: hapText(15, weight: FontWeight.w600),
                                 ),
-                                const SizedBox(height: 8),
-                                OutlineAction(
-                                  label: 'Tampilkan semua menu',
-                                  fullWidth: false,
-                                  height: 40,
-                                  fontSize: 13,
-                                  color: AppColors.textDark,
-                                  borderColor: AppColors.surface,
-                                  onPressed: () =>
-                                      setState(() => _category = null),
-                                ),
+                                // Tombol reset filter hanya berguna kalau
+                                // sedang memilih kategori tertentu.
+                                if (_category != null) ...[
+                                  const SizedBox(height: 8),
+                                  OutlineAction(
+                                    label: 'Tampilkan semua menu',
+                                    fullWidth: false,
+                                    height: 40,
+                                    fontSize: 13,
+                                    color: AppColors.textDark,
+                                    borderColor: AppColors.surface,
+                                    onPressed: () =>
+                                        setState(() => _category = null),
+                                  ),
+                                ],
                               ],
                             ),
                           )
