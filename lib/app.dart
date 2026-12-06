@@ -17,6 +17,7 @@ import 'screens/auth/waiting_verification_screen.dart';
 import 'screens/pembeli/pembeli_home_screen.dart';
 import 'screens/penjual/penjual_home_screen.dart';
 
+
 class HapApp extends StatelessWidget {
   const HapApp({super.key});
 
@@ -28,6 +29,8 @@ class HapApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        // AppStore mengikuti akun lewat syncFirebaseUser() yang dipanggil
+        // _AuthRouter, jadi tidak perlu ProxyProvider.
         ChangeNotifierProvider(create: (_) => AppStore()),
       ],
       child: MaterialApp(
