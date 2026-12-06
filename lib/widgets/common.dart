@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../services/cloudinary_service.dart';
 
 RoundedRectangleBorder _r(double radius) =>
     RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
@@ -397,7 +398,7 @@ class SectionHeading extends StatelessWidget {
   }
 }
 
-/// Kotak krem berisi ikon (placeholder foto).
+/// Kotak krem berisi ikon (placeholder foto) atau foto dari Cloudinary.
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
@@ -406,6 +407,7 @@ class IconTile extends StatelessWidget {
     this.iconSize = 24,
     this.radius = 12,
     this.color = AppColors.textMuted,
+    this.photoUrl = '',
   });
 
   final IconData icon;
@@ -413,10 +415,11 @@ class IconTile extends StatelessWidget {
   final double iconSize;
   final double radius;
   final Color color;
+  final String photoUrl;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final placeholder = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -425,6 +428,18 @@ class IconTile extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Icon(icon, size: iconSize, color: color),
+    );
+    if (photoUrl.isEmpty) return placeholder;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Image.network(
+        CloudinaryService.thumbnail(photoUrl, 200),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => placeholder,
+      ),
     );
   }
 }

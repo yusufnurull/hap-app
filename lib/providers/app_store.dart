@@ -583,6 +583,7 @@ class AppStore extends ChangeNotifier {
     required MenuCategory category,
     required String description,
     required String icon,
+    String? photoUrl,
   }) {
     final stand = sellerStand;
 
@@ -601,6 +602,7 @@ class AppStore extends ChangeNotifier {
             category: category,
             description: description,
             icon: icon,
+            photoUrl: photoUrl ?? lama.photoUrl,
           ),
         ),
       );
@@ -620,6 +622,7 @@ class AppStore extends ChangeNotifier {
           icon: icon,
           stock: stock,
           isAvailable: stock > 0,
+          photoUrl: photoUrl ?? '',
         ),
       ),
     );

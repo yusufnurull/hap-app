@@ -135,7 +135,12 @@ class _MenuRow extends StatelessWidget {
           children: [
             InkWell(
               onTap: onEdit,
-              child: IconTile(icon: iconFor(item.icon), size: 48, iconSize: 22),
+              child: IconTile(
+                icon: iconFor(item.icon),
+                size: 48,
+                iconSize: 22,
+                photoUrl: item.photoUrl,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(

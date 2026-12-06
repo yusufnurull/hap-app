@@ -138,7 +138,7 @@ class MenuCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconTile(icon: iconFor(item.icon)),
+            IconTile(icon: iconFor(item.icon), photoUrl: item.photoUrl),
             const SizedBox(width: 12),
             Expanded(
               child: onTap == null

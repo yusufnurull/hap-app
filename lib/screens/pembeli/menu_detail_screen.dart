@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/icon_map.dart';
 import '../../providers/app_store.dart';
+import '../../services/cloudinary_service.dart';
 import '../../widgets/common.dart';
 import '../../widgets/switch_stand_dialog.dart';
 
@@ -61,12 +62,26 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                       child: Container(
                         width: double.infinity,
                         height: 192,
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(iconFor(menu.icon),
-                            size: 56, color: const Color(0x8C302B27)),
+                        child: menu.hasPhoto
+                            ? Image.network(
+                                CloudinaryService.thumbnail(menu.photoUrl, 800),
+                                width: double.infinity,
+                                height: 192,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Icon(
+                                  iconFor(menu.icon),
+                                  size: 56,
+                                  color: const Color(0x8C302B27),
+                                ),
+                              )
+                            : Icon(iconFor(menu.icon),
+                                size: 56, color: const Color(0x8C302B27)),
                       ),
                     ),
                     const SizedBox(height: 20),

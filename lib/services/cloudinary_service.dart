@@ -7,15 +7,15 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 class CloudinaryService {
   CloudinaryService({http.Client? client}) : _client = client ?? http.Client();
 
-  // TODO(Rafli): isi dengan data dari dashboard Cloudinary.
-  static const String cloudName = 'ISI_CLOUD_NAME';
-  static const String uploadPreset = 'ISI_NAMA_PRESET';
+  static const String cloudName = 'yrvxf2by';
+  static const String uploadPreset = 'hap_unsigned';
   static const String folder = 'hap/menu';
 
   final http.Client _client;
@@ -23,13 +23,26 @@ class CloudinaryService {
   Uri get _uploadUri =>
       Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
 
-  /// Mengunggah foto, lalu mengembalikan URL https-nya untuk disimpan
-  /// di field `fotoUrl` menu.
+  /// Mengunggah foto dari [File] (Android/iOS), lalu mengembalikan URL https-nya.
   Future<String> unggahFoto(File file) async {
+    return _kirimUpload(await http.MultipartFile.fromPath('file', file.path));
+  }
+
+  /// Mengunggah foto dari [Uint8List] (mendukung Web maupun Android/iOS).
+  Future<String> unggahFotoBytes(
+    Uint8List bytes, {
+    String filename = 'foto.jpg',
+  }) async {
+    return _kirimUpload(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+  }
+
+  Future<String> _kirimUpload(http.MultipartFile filePart) async {
     final request = http.MultipartRequest('POST', _uploadUri)
       ..fields['upload_preset'] = uploadPreset
       ..fields['folder'] = folder
-      ..files.add(await http.MultipartFile.fromPath('file', file.path));
+      ..files.add(filePart);
 
     final streamed = await _client.send(request);
     final body = await streamed.stream.bytesToString();
