@@ -12,6 +12,7 @@ import '../../models/menu_model.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/cart_bar.dart';
 import '../../widgets/common.dart';
+import '../../widgets/foto_image.dart';
 import '../../widgets/menu_card.dart';
 import '../../widgets/switch_stand_dialog.dart';
 import 'cart_screen.dart';
@@ -61,15 +62,20 @@ class _StandDetailScreenState extends State<StandDetailScreen> {
                       children: [
                         Opacity(
                           opacity: stand.isOpen ? 1 : 0.6,
-                          child: Container(
+                          child: FotoImage(
+                            path: stand.imagePath,
                             width: double.infinity,
                             height: 160,
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(12),
+                            fallback: Container(
+                              width: double.infinity,
+                              height: 160,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(iconFor(stand.icon),
+                                  size: 48, color: const Color(0x8C302B27)),
                             ),
-                            child: Icon(iconFor(stand.icon),
-                                size: 48, color: const Color(0x8C302B27)),
                           ),
                         ),
                         Positioned(

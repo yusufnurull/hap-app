@@ -8,6 +8,7 @@ import '../core/utils/formatters.dart';
 import '../core/utils/icon_map.dart';
 import '../models/menu_model.dart';
 import 'common.dart';
+import 'foto_image.dart';
 
 class MenuCard extends StatelessWidget {
   const MenuCard({

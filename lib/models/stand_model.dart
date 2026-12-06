@@ -4,6 +4,7 @@
 
 import '../core/constants/app_enums.dart';
 import '../core/constants/firestore_values.dart';
+import '../core/constants/foto_bawaan.dart';
 
 class StandModel {
   const StandModel({
@@ -41,6 +42,11 @@ class StandModel {
   final String photoUrl;
 
   bool get hasPhoto => photoUrl.isNotEmpty;
+
+  /// Foto yang ditampilkan: unggahan admin bila ada, kalau tidak foto bawaan
+  /// di assets. Kosong = tampilkan ikon.
+  String get imagePath =>
+      photoUrl.isNotEmpty ? photoUrl : (fotoStandBawaan[id] ?? '');
 
   /// Jam buka, mis. "07.00".
   String get openTime => _splitHours(openHours).$1;

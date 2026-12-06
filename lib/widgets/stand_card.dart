@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/icon_map.dart';
 import '../models/stand_model.dart';
 import 'common.dart';
+import 'foto_image.dart';
 
 class StandCard extends StatelessWidget {
   const StandCard({super.key, required this.stand, required this.onSelect});
@@ -33,11 +34,17 @@ class StandCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                IconTile(
-                  icon: iconFor(stand.icon),
-                  size: 88,
-                  iconSize: 30,
+                FotoImage(
+                  path: stand.imagePath,
+                  width: 88,
+                  height: 88,
                   radius: 10,
+                  fallback: IconTile(
+                    icon: iconFor(stand.icon),
+                    size: 88,
+                    iconSize: 30,
+                    radius: 10,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

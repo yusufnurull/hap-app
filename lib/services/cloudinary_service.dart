@@ -3,13 +3,14 @@
 // Memakai unsigned upload preset, jadi tidak ada API secret di dalam kode.
 // Cloud name dan nama preset boleh di-commit karena bukan rahasia.
 //
-// Butuh paket: flutter pub add http
+// Butuh paket: flutter pub add http image_picker
 
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class CloudinaryService {
   CloudinaryService({http.Client? client}) : _client = client ?? http.Client();
@@ -23,9 +24,15 @@ class CloudinaryService {
   Uri get _uploadUri =>
       Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
 
-  /// Mengunggah foto dari [File] (Android/iOS), lalu mengembalikan URL https-nya.
-  Future<String> unggahFoto(File file) async {
-    return _kirimUpload(await http.MultipartFile.fromPath('file', file.path));
+  /// Mengunggah foto dari [File] (Android/iOS) atau [XFile], lalu mengembalikan URL https-nya.
+  Future<String> unggahFoto(Object file) async {
+    if (file is File) {
+      return _kirimUpload(await http.MultipartFile.fromPath('file', file.path));
+    }
+    if (file is XFile) {
+      return unggahFotoBytes(await file.readAsBytes(), filename: file.name);
+    }
+    throw ArgumentError.value(file, 'file', 'Expected a File or XFile');
   }
 
   /// Mengunggah foto dari [Uint8List] (mendukung Web maupun Android/iOS).

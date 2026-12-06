@@ -10,6 +10,7 @@ import '../../core/utils/icon_map.dart';
 import '../../models/menu_model.dart';
 import '../../providers/app_store.dart';
 import '../../widgets/common.dart';
+import '../../widgets/foto_image.dart';
 import 'menu_form_screen.dart';
 
 class ManageMenuScreen extends StatelessWidget {
@@ -140,6 +141,7 @@ class _MenuRow extends StatelessWidget {
                 size: 48,
                 iconSize: 22,
                 photoUrl: item.photoUrl,
+
               ),
             ),
             const SizedBox(width: 10),

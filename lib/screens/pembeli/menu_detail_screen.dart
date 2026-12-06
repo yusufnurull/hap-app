@@ -12,6 +12,7 @@ import '../../core/utils/icon_map.dart';
 import '../../providers/app_store.dart';
 import '../../services/cloudinary_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/foto_image.dart';
 import '../../widgets/switch_stand_dialog.dart';
 
 class MenuDetailScreen extends StatefulWidget {
@@ -59,7 +60,8 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                   children: [
                     Opacity(
                       opacity: orderable ? 1 : 0.55,
-                      child: Container(
+                      child: FotoImage(
+                        path: menu.imagePath,
                         width: double.infinity,
                         height: 192,
                         clipBehavior: Clip.antiAlias,
@@ -82,6 +84,7 @@ class _MenuDetailScreenState extends State<MenuDetailScreen> {
                               )
                             : Icon(iconFor(menu.icon),
                                 size: 56, color: const Color(0x8C302B27)),
+
                       ),
                     ),
                     const SizedBox(height: 20),

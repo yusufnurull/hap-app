@@ -4,6 +4,7 @@
 
 import '../core/constants/app_enums.dart';
 import '../core/constants/firestore_values.dart';
+import '../core/constants/foto_bawaan.dart';
 
 class MenuModel {
   const MenuModel({
@@ -41,6 +42,11 @@ class MenuModel {
   bool get isOutOfStock => !isAvailable || stock <= 0;
 
   bool get hasPhoto => photoUrl.isNotEmpty;
+
+  /// Foto yang ditampilkan: unggahan bila ada, kalau tidak foto bawaan di
+  /// assets. Kosong = tampilkan ikon.
+  String get imagePath =>
+      photoUrl.isNotEmpty ? photoUrl : (fotoMenuBawaan[id] ?? '');
 
   factory MenuModel.fromMap(
     String id,
