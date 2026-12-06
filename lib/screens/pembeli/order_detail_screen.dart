@@ -115,7 +115,9 @@ class OrderDetailScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Lokasi ambil · ${location ?? 'Area Kantin'}',
+                                (location == null || location.isEmpty)
+                                    ? 'Lokasi ambil'
+                                    : 'Lokasi ambil · $location',
                                 style: hapText(
                                   12,
                                   weight: FontWeight.w500,
@@ -304,8 +306,11 @@ class OrderDetailScreen extends StatelessWidget {
   }
 
   Widget _step(OrderTimelineStep step, int index, int current, bool isLast) {
-    final isDone = index < current;
-    final isCurrent = index == current;
+    // Langkah "Pesanan selesai" adalah langkah terakhir, jadi begitu
+    // tercapai ditampilkan sebagai centang, bukan jam (masih berjalan).
+    final selesai = index == current && step.status == OrderStatus.selesai;
+    final isDone = index < current || selesai;
+    final isCurrent = index == current && !selesai;
     final isReached = isDone || isCurrent;
 
     Color bg, fg, border;
@@ -517,8 +522,7 @@ class OrderDetailScreen extends StatelessWidget {
         ),
       );
     } else if (order.status == OrderStatus.diproses ||
-        order.status == OrderStatus.siapDiambil ||
-        order.status == OrderStatus.selesai) {
+        order.status == OrderStatus.siapDiambil) {
       widgets.add(const SizedBox(height: 10));
       widgets.add(
         Text(
