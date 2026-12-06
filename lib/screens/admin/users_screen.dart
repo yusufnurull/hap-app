@@ -48,11 +48,20 @@ class _UsersScreenState extends State<UsersScreen> {
 
     setState(() => _sedangDiproses.add(u.id));
     try {
-      await _admin.ubahStatusAkun(u.id, aktif: aktif, uidAdmin: _uidSaya);
+      final statusBaru = await _admin.ubahStatusAkun(
+        u.id,
+        aktif: aktif,
+        uidAdmin: _uidSaya,
+      );
       if (!mounted) return;
       tampilkanPesan(
         context,
-        aktif ? '${u.name} diaktifkan lagi.' : '${u.name} dinonaktifkan.',
+        statusBaru == AccountStatus.menunggu
+            ? '${u.name} belum punya stand, jadi masuk antrean Verifikasi '
+                  'Penjual dulu.'
+            : aktif
+            ? '${u.name} diaktifkan lagi.'
+            : '${u.name} dinonaktifkan.',
       );
     } catch (e) {
       if (!mounted) return;

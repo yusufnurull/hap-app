@@ -201,20 +201,37 @@ class AdminService {
         );
   }
 
-  /// Mengaktifkan atau menonaktifkan akun.
+  /// Mengaktifkan atau menonaktifkan akun. Mengembalikan status barunya.
   /// [uidAdmin] = uid admin yang login, supaya admin tidak menonaktifkan
   /// dirinya sendiri.
-  Future<void> ubahStatusAkun(
+  ///
+  /// Penjual yang tidak punya stand (ditolak, atau standnya dihapus) tidak
+  /// langsung aktif, tapi dikembalikan ke antrean Verifikasi Penjual supaya
+  /// admin membuatkan standnya dulu. Tanpa ini penjual masuk ke layar kosong.
+  Future<String> ubahStatusAkun(
     String uid, {
     required bool aktif,
     required String uidAdmin,
-  }) {
+  }) async {
     if (uid == uidAdmin && !aktif) {
       throw Exception('Tidak bisa menonaktifkan akun sendiri.');
     }
-    return _users.doc(uid).update({
-      'status': aktif ? AccountStatus.aktif : AccountStatus.nonaktif,
+    var statusBaru = aktif ? AccountStatus.aktif : AccountStatus.nonaktif;
+    if (aktif) {
+      final data = (await _users.doc(uid).get()).data() ?? const {};
+      final standId = (data['standId'] as String?) ?? '';
+      final punyaStand =
+          standId.isNotEmpty && (await _stands.doc(standId).get()).exists;
+      if (data['role'] == RoleValue.penjual && !punyaStand) {
+        statusBaru = AccountStatus.menunggu;
+      }
+    }
+    await _users.doc(uid).update({
+      'status': statusBaru,
+      // standId yang menunjuk ke stand terhapus ikut dilepas.
+      if (statusBaru == AccountStatus.menunggu) 'standId': FieldValue.delete(),
     });
+    return statusBaru;
   }
 
   /// Mengatur ulang catatan tidak diambil (mis. setelah pembeli ditegur).
@@ -249,14 +266,47 @@ class AdminService {
   }
 
   /// Menghapus stand beserta seluruh menunya. Pesanan lama tidak disentuh.
-  Future<void> hapusStand(String standId) async {
+  ///
+  /// Ditolak kalau stand masih punya pesanan aktif, supaya pesanan pembeli
+  /// tidak menggantung. Akun penjual pemiliknya dilepas dari stand dan
+  /// dikembalikan ke antrean Verifikasi Penjual, karena penjual tanpa stand
+  /// tidak bisa bekerja. Admin bisa menyetujuinya lagi (stand baru) atau
+  /// menolaknya.
+  Future<void> hapusStand(StandModel stand) async {
+    final pesanan = await _db
+        .collection(FirestoreCollections.orders)
+        .where('standId', isEqualTo: stand.id)
+        .get();
+    const statusAktif = [
+      OrderStatusValue.menunggu,
+      OrderStatusValue.diproses,
+      OrderStatusValue.siap,
+    ];
+    final jumlahAktif = pesanan.docs
+        .where((d) => statusAktif.contains(d.data()['status']))
+        .length;
+    if (jumlahAktif > 0) {
+      throw Exception(
+        'Masih ada $jumlahAktif pesanan aktif di stand ini. '
+        'Selesaikan atau batalkan dulu sebelum menghapus stand.',
+      );
+    }
+
     final menus = await _stands
-        .doc(standId)
+        .doc(stand.id)
         .collection(FirestoreCollections.menus)
         .get();
+    final batch = _db.batch();
     for (final menu in menus.docs) {
-      await menu.reference.delete();
+      batch.delete(menu.reference);
     }
-    await _stands.doc(standId).delete();
+    batch.delete(_stands.doc(stand.id));
+    if (stand.ownerId.isNotEmpty) {
+      batch.update(_users.doc(stand.ownerId), {
+        'status': AccountStatus.menunggu,
+        'standId': FieldValue.delete(),
+      });
+    }
+    await batch.commit();
   }
 }

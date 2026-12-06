@@ -335,7 +335,10 @@ class _FormStandState extends State<_FormStand> {
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus stand?'),
         content: Text(
-          '${stand.name} beserta semua menunya akan dihapus permanen.',
+          stand.ownerId.isEmpty
+              ? '${stand.name} beserta semua menunya akan dihapus permanen.'
+              : '${stand.name} beserta semua menunya akan dihapus permanen. '
+                    'Akun penjual pemiliknya kembali ke antrean Verifikasi Penjual.',
         ),
         actions: [
           TextButton(
@@ -356,7 +359,7 @@ class _FormStandState extends State<_FormStand> {
       _galat = null;
     });
     try {
-      await _admin.hapusStand(stand.id);
+      await _admin.hapusStand(stand);
       if (!mounted) return;
       Navigator.of(context).pop('Stand ${stand.name} dihapus.');
     } catch (e) {
